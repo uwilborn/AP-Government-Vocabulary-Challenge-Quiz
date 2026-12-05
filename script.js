@@ -1,283 +1,354 @@
-// select all elements
 
-const start = document.getElementById("start");
-const quiz = document.getElementById("quiz");
-const question = document.getElementById("question");
-const message = document.createElement("p")
-const message2 = document.createElement("p")
-const finalscore = document.getElementById("finalscore");
-const rules = document.getElementById("rules");
-const next = document.createElement("button")
-const save = document.createElement("button")
-const savequiz = document.getElementById("saveQuiz");
+'use strict';
 
-//TIMER FOR QUIZ
-var timerCounter = document.getElementById('counter');
-var secondsLeft = 60;
+const FILE = './AP_Gov_Kahoot_136_Questions.xlsx';
+const ROUND_SIZE = 10;
+const TIME_LIMIT = 60;
+const PENALTY = 3;
 
-function setTimer() {
-  // Use the `setInterval()` method to call a function to be executed every 1000 milliseconds
-  var timerInterval = setInterval(function () {
-    // Decrement `secondsLeft` by 1
-    secondsLeft--;
-    // Set the `textContent` of `timerCounter` to show the remaining seconds
-    timerCounter.textContent = "TIMER: " + secondsLeft + " seconds";
-    // As long as the `secondsLeft` is greater than 0
-    if (secondsLeft === 0) {
-      // Stops execution of action at set interval
-      endTest();
-      clearInterval(timerInterval)    
-    }
-  }, 1000);
-  
-}
+const $ = id => document.getElementById(id);
 
+const start = $('start');
+const quiz = $('quiz');
+const rules = $('rules');
+const counter = $('counter');
+const scoreEl = $('score');
+const finalscore = $('finalscore');
+const saveQuiz = $('saveQuiz');
 
-
-//Array of Questions for quiz with objects for answers
-
-
-let challengeQuestions = [
-  {
-    question: "Question #1: Which of the following is correct about features of JavaScript?",
-    answers: {
-      a: "JavaScript is complementary to and integrated with HTML",
-      b: "JavaScript is open and cross-platform",
-      c: "Both of the above",
-      d: "All of the above.",
-      correct: "Both of the above",
-    }
-  },
-
-  {
-    question: "Question #2: Which of the following is a valid type of function javascript supports?",
-    answers: {
-      a: "named function",
-      b: "anonymous function",
-      c: "Both of the above",
-      d: "All of the above.",
-      correct: "named function",
-    }
-  },
-
-  {
-    question: "Question #3: Which of the following is correct about callbacks?",
-    answers: {
-      a: "A callback is a plain JavaScript function passed to some method as an argument or option.",
-      b: "Some callbacks are just events, called to give the user a chance to react when a certain state is triggered.",
-      c: "Both of the above",
-      d: "None of the above.",
-      correct: "None of the above.",
-    }
-    },
-
-    {
-      question: "Question #4: Which best describes Function Scope?",
-      answers: {
-        a: "Function will only run one time.",
-        b: "A variable defined inside function is only available inside of that function.",
-        c: "A function can be named with a variable.",
-        d: "When several For loops are doing similar things.",
-        correct: "A variable defined inside function is only available inside of that function.",
-  
-      }
-  },
-
-  {
-    question: "Question #5: Which is a function attached to an object?",
-    answers: {
-      a: "Array",
-      b: "Object",
-      c: "Method",
-      d: "Scope",
-      correct: "Method",
-
-    }
-},
-{
-  question: "Question #6: Which are true about the DOM?",
-  answers: {
-    a: "Displays the document as browser sees it.",
-    b: "Allows to create/move things on the HTML.",
-    c: "Process of maneuvering through HTML.",
-    d: "All of the Above",
-    correct: "All of the Above",
-
-  }
-},
-{
-  question: "Question #7: Which of the following means declared but not defined?",
-  answers: {
-    a: "Error",
-    b: "Method",
-    c: "Null",
-    d: "Undefined",
-    correct: "Null",
-
-  }
-},
-{
-  question: "Question #8: Which of the following is a block of code designed to perform a particular task?",
-  answers: {
-    a: "Object",
-    b: "For Loop",
-    c: "Function",
-    d: "Arrays",
-    correct: "Function",
-
-  }
-},
-{
-  question: "Question #9: Which of the following creates an equivalent HTML tag?",
-  answers: {
-    a: "document.getElementById",
-    b: "document.createElement",
-    c: "document.getElementByClassName",
-    d: "document.getElementByTagName",
-    correct: "document.createElement",
-
-  }
-},
-{
-  question: "Question #10: Which HTML tag supports an image?",
-  answers: {
-    a: "<section>",
-    b: "<img>",
-    c: "<strong>",
-    d: "<span>",
-    correct: "<img>",
-
-  }
-},
-];
-
-
-
-var questionIndex = 0
-var lastQuestion = challengeQuestions.length-1;
-
-//Create current question, 
-function getQuestion(){
-  
-  start.style.display='none';
-  rules.innerHTML = "";
-  endTest2();
-quiz.textContent =  challengeQuestions[questionIndex].question
-
-var listofAns = document.createElement("ol");
-var answerA = document.createElement("li");
-var answerB = document.createElement("li");
-var answerC = document.createElement("li");
-var answerD = document.createElement("li");
-
-answerA.textContent = challengeQuestions[questionIndex].answers.a;
-answerB.textContent = challengeQuestions[questionIndex].answers.b;
-answerC.textContent = challengeQuestions[questionIndex].answers.c;
-answerD.textContent = challengeQuestions[questionIndex].answers.d;
-
-answerA.addEventListener("click",handleAnswer);
-answerB.addEventListener("click",handleAnswer);
-answerC.addEventListener("click",handleAnswer);
-answerD.addEventListener("click",handleAnswer);
-
-listofAns.append(answerA);
-listofAns.append(answerB);
-listofAns.append(answerC);
-listofAns.append(answerD);
-
-quiz.append(listofAns); }
-
-//Starts Test upon clicking the start button
-function nextQuestion(){
-  setTimer();
-getQuestion();
-
-}
-
-
-  //Score Counter Process
+let bank = [];
+let remaining = [];
+let round = [];
+let index = 0;
 let score = 0;
-var countEl = document.querySelector("#score");
+let deadline = 0;
+let timer;
+let active = false;
+let answered = false;
+let missed = [];
 
+// Randomize questions and answers
+function shuffle(items) {
+    const a = [...items];
 
-// Updates count on page
-function setCounterText() {
-  countEl.textContent = score;
-  
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+
+    return a;
 }
 
+// Load vocabulary from Excel
+async function loadQuestions() {
+    if (typeof XLSX === 'undefined') {
+        throw new Error(
+            'Excel reader missing. Check index.html.'
+        );
+    }
 
-//Handle if answer is correct
-function righthandleAnswer(){
-  message.textContent = "Correct Answer!"
-    quiz.append(message)
-    score++;
-  setCounterText();
-    questionIndex++;
-  
-  next.innerHTML='NEXT QUESTION'; 
-  next.style.display='block'; 
-  quiz.append(next)   
-   
-  }
+    const response = await fetch(FILE);
 
+    if (!response.ok) {
+        throw new Error('Cannot find ' + FILE);
+    }
 
-//Handle if answer is wrong
-function wronghandleAnswer(){
-  message.textContent = "Wrong Answer:)! Time was reduced by 3 seconds."
-  quiz.append(message)
-      questionIndex++;
-     secondsLeft = secondsLeft - 3;
-    next.innerHTML='NEXT QUESTION'; 
-  next.style.display='block'; 
-  quiz.append(next) 
-      
-  }
-  
-  //Function for determining if the answer is right or wrong
-  function handleAnswer(event){
-    message.textContent = ""
-    if(event.target.innerText === challengeQuestions[questionIndex].answers.correct){
-         righthandleAnswer();            
-    } else{ 
-     wronghandleAnswer();  
-    }}
+    const book = XLSX.read(
+        await response.arrayBuffer(),
+        { type: 'array' }
+    );
 
-//End Test
-function endTest(){
-  if(secondsLeft === 0){
-    quiz.innerText=" TEST OVER";
-    savequiz.hidden=false;
- }
-}
- 
-function endTest2(){
-  if(questionIndex > lastQuestion){
-    quiz.innerText=" TEST OVER";
-    timerCounter.textContent = "TIMER: " + " Done";
-    savequiz.hidden=false;
- }
+    const rows = XLSX.utils.sheet_to_json(
+        book.Sheets[book.SheetNames[0]],
+        { header: 1, defval: '' }
+    );
+
+    bank = rows.filter(r =>
+        Number.isInteger(Number(r[0])) &&
+        Number(r[0]) > 0 &&
+        String(r[1]).trim() &&
+        r.slice(2, 6).length === 4 &&
+        r.slice(2, 6).every(v => String(v).trim()) &&
+        [1, 2, 3, 4].includes(Number(r[7]))
+    ).map(r => ({
+        question: String(r[1]),
+        choices: r.slice(2, 6).map((v, i) => ({
+            text: String(v),
+            correct: i === Number(r[7]) - 1
+        }))
+    }));
+
+    if (!bank.length) {
+        throw new Error(
+            'No valid questions found. Check Excel columns A-H.'
+        );
+    }
+
+    remaining = shuffle(bank);
 }
 
+// Create buttons
+function button(text, action) {
+    const b = document.createElement('button');
 
+    b.type = 'button';
+    b.textContent = text;
+    b.addEventListener('click', action);
 
-// function renderMessage() {
-//   const comment = document.getElementById("msg");
-//   const userText = comment.value;
-//   localStorage.setItem("msg", JSON.stringify(userText));
-//   const displayText = JSON.parse(localStorage.getItem("msg"));
-//   const textArea1 = document.getElementById("msg")
-//   textArea1.value = displayText;
-//   quiz.append(displayText);
-//   }
+    return b;
+}
 
+// Countdown timer
+function tick() {
+    const seconds = Math.max(
+        0,
+        Math.ceil((deadline - Date.now()) / 1000)
+    );
 
-// upon clicking start button
-start.addEventListener("click",nextQuestion);
-next.addEventListener("click",getQuestion);
+    counter.textContent = `TIMER: ${seconds} seconds`;
 
-// save.addEventListener("click", renderMessage);
+    if (active && seconds === 0) {
+        finish('Time is up!');
+    }
+}
 
+// Start the quiz
+async function begin() {
+    start.disabled = true;
+    rules.textContent = 'Loading vocabulary...';
 
+    try {
+        if (!bank.length) {
+            await loadQuestions();
+        }
+    } catch (e) {
+        rules.textContent = e.message;
+        start.disabled = false;
+        return;
+    }
 
+    if (!remaining.length) {
+        remaining = shuffle(bank);
+    }
 
+    round = remaining.slice(0, ROUND_SIZE);
+
+    index = 0;
+    score = 0;
+    missed = [];
+    active = true;
+
+    scoreEl.textContent = '0';
+    finalscore.textContent = '';
+    saveQuiz.hidden = true;
+
+    start.hidden = true;
+    start.style.display = 'none';
+
+    rules.textContent =
+        `${bank.length} questions loaded | ` +
+        `${remaining.length} remaining in this cycle`;
+
+    deadline = Date.now() + TIME_LIMIT * 1000;
+
+    clearInterval(timer);
+    timer = setInterval(tick, 200);
+
+    tick();
+    showQuestion();
+}
+
+// Display current question
+function showQuestion() {
+    if (!active) return;
+
+    if (index >= round.length) {
+        finish('Round complete!');
+        return;
+    }
+
+    answered = false;
+    quiz.replaceChildren();
+
+    const q = round[index];
+    const heading = document.createElement('h2');
+
+    heading.textContent =
+        `Question ${index + 1}/${round.length}: ${q.question}`;
+
+    quiz.append(heading);
+
+    const list = document.createElement('ol');
+    list.type = 'A';
+
+    shuffle(q.choices).forEach(choice => {
+        const li = document.createElement('li');
+
+        li.append(
+            button(choice.text, () => handleAnswer(choice))
+        );
+
+        list.append(li);
+    });
+
+    quiz.append(list);
+}
+
+// Check the selected answer
+function handleAnswer(choice) {
+    if (!active || answered) return;
+
+    tick();
+
+    if (!active) return;
+
+    answered = true;
+
+    const q = round[index];
+
+    remaining.shift();
+
+    quiz.querySelectorAll('button').forEach(b => {
+        b.disabled = true;
+    });
+
+    const feedback = document.createElement('p');
+
+    if (choice.correct) {
+        score++;
+        feedback.textContent = 'Correct! +1 point';
+        feedback.style.color = 'green';
+    } else {
+        deadline -= PENALTY * 1000;
+
+        const correct = q.choices.find(
+            c => c.correct
+        ).text;
+
+        feedback.textContent =
+            `Incorrect. -3 seconds. Correct answer: ${correct}`;
+
+        feedback.style.color = 'red';
+
+        missed.push(`${q.question} — ${correct}`);
+    }
+
+    scoreEl.textContent = score;
+
+    quiz.append(feedback);
+
+    index++;
+
+    tick();
+
+    if (!active) return;
+
+    quiz.append(
+        button(
+            index === round.length
+                ? 'FINISH'
+                : 'NEXT QUESTION',
+            showQuestion
+        )
+    );
+}
+
+// End quiz and display results
+function finish(reason) {
+    if (!active) return;
+
+    active = false;
+
+    clearInterval(timer);
+
+    counter.textContent = 'TIMER: Done';
+
+    quiz.replaceChildren();
+
+    finalscore.textContent =
+        `${reason} Score: ${score}/${round.length}. ` +
+        `Answered: ${index}/${round.length}.`;
+
+    // Review incorrect answers
+    if (missed.length) {
+        const title = document.createElement('h3');
+
+        title.textContent = 'Review missed questions';
+
+        quiz.append(title);
+
+        const list = document.createElement('ul');
+
+        missed.forEach(m => {
+            const li = document.createElement('li');
+
+            li.textContent = m;
+
+            list.append(li);
+        });
+
+        quiz.append(list);
+    }
+
+    $('msg2').value = `${score}/${round.length}`;
+    $('msg2').readOnly = true;
+
+    saveQuiz.hidden = false;
+    $('save').disabled = false;
+
+    start.textContent = 'PLAY AGAIN';
+    start.hidden = false;
+    start.style.display = '';
+    start.disabled = false;
+
+    rules.textContent = remaining.length
+        ? `${remaining.length} questions left in this cycle.`
+        : 'All questions covered! Next round starts a new cycle.';
+}
+
+// Start button event
+start.addEventListener('click', begin);
+
+// Save score and initials
+saveQuiz.querySelector('form').addEventListener(
+    'submit',
+    event => {
+        event.preventDefault();
+
+        const initials = $('msg').value.trim();
+
+        if (!initials) {
+            $('msg').focus();
+            return;
+        }
+
+        try {
+            const key = 'apGovQuizScores';
+
+            const records = JSON.parse(
+                localStorage.getItem(key) || '[]'
+            );
+
+            records.push({
+                initials,
+                score,
+                total: round.length,
+                date: new Date().toISOString()
+            });
+
+            localStorage.setItem(
+                key,
+                JSON.stringify(records)
+            );
+
+            $('save').disabled = true;
+
+            finalscore.textContent +=
+                ' Score saved on this device.';
+
+        } catch (e) {
+            finalscore.textContent +=
+                ' Unable to save locally.';
+        }
+    }
+);
