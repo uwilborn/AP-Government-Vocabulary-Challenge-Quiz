@@ -1,4 +1,4 @@
-# Challenge-Coding-Quiz
+# AP Government Vocabulary Challenge Quiz
 
 The challenge quiz cyces through 10 questions in 60 seconds. 
 It deducts 3 seconds from the clock for wrong answers.
